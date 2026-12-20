@@ -1,4 +1,4 @@
-# Calorías API
+# Macra
 
 API REST para registrar lo que comés y llevar la cuenta de calorías y macronutrientes por día.
 Hecha con **FastAPI**, **PostgreSQL** y **SQLAlchemy 2.0 async**.

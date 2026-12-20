@@ -11,10 +11,10 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Calorías API"
+    app_name: str = "Macra API"
     environment: str = "local"
 
-    database_url: str = "postgresql+asyncpg://calorias:calorias@localhost:5432/calorias"
+    database_url: str = "postgresql+asyncpg://macra:macra@localhost:5432/macra"
 
     jwt_secret_key: str = DEFAULT_SECRET
     jwt_algorithm: str = "HS256"

@@ -13,20 +13,20 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: calorias
-          POSTGRES_PASSWORD: calorias
-          POSTGRES_DB: calorias_test
+          POSTGRES_USER: macra
+          POSTGRES_PASSWORD: macra
+          POSTGRES_DB: macra_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U calorias"
+          --health-cmd "pg_isready -U macra"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql+asyncpg://calorias:calorias@localhost:5432/calorias_test
-      TEST_DATABASE_URL: postgresql+asyncpg://calorias:calorias@localhost:5432/calorias_test
+      DATABASE_URL: postgresql+asyncpg://macra:macra@localhost:5432/macra_test
+      TEST_DATABASE_URL: postgresql+asyncpg://macra:macra@localhost:5432/macra_test
       JWT_SECRET_KEY: clave-solo-para-ci-con-mas-de-32-caracteres
       ENVIRONMENT: test
 

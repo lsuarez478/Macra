@@ -1,5 +1,5 @@
 [project]
-name = "calorias-api"
+name = "macra"
 version = "0.1.0"
 description = "API REST para registrar comidas y contar calorías y macronutrientes"
 requires-python = ">=3.12"

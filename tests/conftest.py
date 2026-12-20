@@ -2,7 +2,7 @@
 
 Por defecto los tests corren contra SQLite en memoria (rápido, sin dependencias).
 En CI se usa Postgres real definiendo TEST_DATABASE_URL, por ejemplo:
-    TEST_DATABASE_URL=postgresql+asyncpg://calorias:calorias@localhost:5432/calorias_test
+    TEST_DATABASE_URL=postgresql+asyncpg://macra:macra@localhost:5432/macra_test
 """
 
 import os

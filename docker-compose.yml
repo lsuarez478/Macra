@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: calorias
-      POSTGRES_PASSWORD: calorias
-      POSTGRES_DB: calorias
+      POSTGRES_USER: macra
+      POSTGRES_PASSWORD: macra
+      POSTGRES_DB: macra
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U calorias -d calorias"]
+      test: ["CMD-SHELL", "pg_isready -U macra -d macra"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -22,7 +22,7 @@ services:
         required: false
     environment:
       # Dentro de Docker el host de la base es el nombre del servicio, no localhost.
-      DATABASE_URL: postgresql+asyncpg://calorias:calorias@db:5432/calorias
+      DATABASE_URL: postgresql+asyncpg://macra:macra@db:5432/macra
     ports:
       - "8000:8000"
     depends_on:
