@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 # 100 g de grasa pura tienen ~900 kcal: ningún alimento real supera ese valor.
 MAX_KCAL_PER_100G = 900
@@ -44,3 +44,10 @@ class FoodRead(BaseModel):
     carbs_per_100g: float
     fat_per_100g: float
     created_at: datetime
+    owner_id: int | None = Field(exclude=True)
+
+    @computed_field
+    @property
+    def is_public(self) -> bool:
+        """True si es un alimento importado de Open Food Facts."""
+        return self.owner_id is None

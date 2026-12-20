@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Food
@@ -11,6 +11,21 @@ class FoodRepository:
     async def get_for_owner(self, food_id: int, owner_id: int) -> Food | None:
         result = await self.session.execute(
             select(Food).where(Food.id == food_id, Food.owner_id == owner_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_accessible(self, food_id: int, user_id: int) -> Food | None:
+        """Un alimento que el usuario puede usar: propio o público."""
+        result = await self.session.execute(
+            select(Food).where(
+                Food.id == food_id, or_(Food.owner_id == user_id, Food.owner_id.is_(None))
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_public_by_barcode(self, barcode: str) -> Food | None:
+        result = await self.session.execute(
+            select(Food).where(Food.barcode == barcode, Food.owner_id.is_(None))
         )
         return result.scalar_one_or_none()
 

@@ -27,3 +27,9 @@ class AuthenticationError(DomainError):
 
 class InvalidDataError(DomainError):
     status_code = 422
+
+
+class ExternalServiceError(DomainError):
+    """Un servicio externo (por ejemplo Open Food Facts) falló o no respondió."""
+
+    status_code = 503

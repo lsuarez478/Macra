@@ -29,7 +29,7 @@ class MealService:
         self.foods = FoodRepository(session)
 
     async def log(self, user: User, data: MealEntryCreate) -> MealEntry:
-        food = await self.foods.get_for_owner(data.food_id, user.id)
+        food = await self.foods.get_accessible(data.food_id, user.id)
         if food is None:
             raise NotFoundError("Alimento no encontrado")
 

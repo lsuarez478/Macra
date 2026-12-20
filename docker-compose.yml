@@ -15,6 +15,16 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     build: .
     env_file:
@@ -23,10 +33,13 @@ services:
     environment:
       # Dentro de Docker el host de la base es el nombre del servicio, no localhost.
       DATABASE_URL: postgresql+asyncpg://macra:macra@db:5432/macra
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     # Modo desarrollo: recarga automática al editar el código.
     volumes:

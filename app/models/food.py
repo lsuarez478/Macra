@@ -1,4 +1,4 @@
-from sqlalchemy import Float, ForeignKey, String
+from sqlalchemy import Float, ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -7,11 +7,22 @@ from app.db.base import Base, TimestampMixin
 class Food(TimestampMixin, Base):
     """Un alimento con sus valores nutricionales cada 100 g.
 
-    owner_id es nullable a propósito: en la etapa 2 se van a guardar alimentos
-    públicos importados de Open Food Facts, que no pertenecen a ningún usuario.
+    - owner_id con valor: alimento propio de un usuario, solo lo ve él.
+    - owner_id NULL: alimento público importado de Open Food Facts, lo pueden
+      usar todos pero nadie lo puede editar ni borrar.
     """
 
     __tablename__ = "foods"
+    __table_args__ = (
+        # Un mismo código de barras solo puede importarse una vez como alimento público.
+        Index(
+            "uq_foods_public_barcode",
+            "barcode",
+            unique=True,
+            postgresql_where=text("owner_id IS NULL"),
+            sqlite_where=text("owner_id IS NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int | None] = mapped_column(

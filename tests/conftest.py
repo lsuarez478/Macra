@@ -8,14 +8,19 @@ En CI se usa Postgres real definiendo TEST_DATABASE_URL, por ejemplo:
 import os
 from collections.abc import AsyncIterator
 
+import httpx
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registra los modelos en Base.metadata)
+from app.api.deps import get_cache, get_off_client
+from app.core.cache import InMemoryCache
 from app.db.base import Base
 from app.db.session import get_session
+from app.integrations.openfoodfacts import OpenFoodFactsClient
 from app.main import app
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite+aiosqlite:///:memory:")
@@ -37,19 +42,64 @@ async def engine() -> AsyncIterator[AsyncEngine]:
     await test_engine.dispose()
 
 
+class FakeOpenFoodFacts:
+    """Simula la API de Open Food Facts y cuenta cuántas veces se la llamó.
+
+    Usa httpx.MockTransport, así que el cliente real (con su parseo y manejo de
+    errores) se ejecuta igual que en producción, sin salir a internet.
+    """
+
+    def __init__(self) -> None:
+        self.products: dict[str, dict] = {}
+        self.search_results: list[dict] = []
+        self.calls: list[str] = []
+        self.fail_with: int | Exception | None = None
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.calls.append(request.url.path)
+        if isinstance(self.fail_with, Exception):
+            raise self.fail_with
+        if isinstance(self.fail_with, int):
+            return httpx.Response(self.fail_with, json={})
+
+        if request.url.path == "/cgi/search.pl":
+            return httpx.Response(200, json={"count": 1, "products": self.search_results})
+
+        barcode = request.url.path.rsplit("/", 1)[-1].removesuffix(".json")
+        if barcode in self.products:
+            return httpx.Response(200, json={"status": 1, "product": self.products[barcode]})
+        return httpx.Response(404, json={"status": 0, "status_verbose": "product not found"})
+
+    def client(self) -> OpenFoodFactsClient:
+        http = httpx.AsyncClient(
+            transport=httpx.MockTransport(self.handler), base_url="https://off.test"
+        )
+        return OpenFoodFactsClient(http)
+
+
+@pytest.fixture
+def fake_off() -> FakeOpenFoodFacts:
+    return FakeOpenFoodFacts()
+
+
 @pytest_asyncio.fixture
-async def client(engine: AsyncEngine) -> AsyncIterator[AsyncClient]:
+async def client(engine: AsyncEngine, fake_off: FakeOpenFoodFacts) -> AsyncIterator[AsyncClient]:
     session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
     async def override_get_session():
         async with session_maker() as session:
             yield session
 
+    cache = InMemoryCache()
+    off_client = fake_off.client()
     app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_cache] = lambda: cache
+    app.dependency_overrides[get_off_client] = lambda: off_client
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    await off_client.http.aclose()
 
 
 async def create_user_and_login(
