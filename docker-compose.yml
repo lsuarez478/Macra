@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: calorias
+      POSTGRES_PASSWORD: calorias
+      POSTGRES_DB: calorias
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U calorias -d calorias"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Dentro de Docker el host de la base es el nombre del servicio, no localhost.
+      DATABASE_URL: postgresql+asyncpg://calorias:calorias@db:5432/calorias
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    # Modo desarrollo: recarga automática al editar el código.
+    volumes:
+      - ./app:/code/app
+      - ./alembic:/code/alembic
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+volumes:
+  pgdata:
