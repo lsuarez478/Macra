@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dates import today
 from app.core.exceptions import NotFoundError
 from app.models import Food, MealEntry, User
 from app.repositories.food import FoodRepository
@@ -64,7 +65,7 @@ class MealService:
         entry = MealEntry(
             user_id=user.id,
             food_id=food.id,
-            eaten_on=data.eaten_on or date.today(),
+            eaten_on=data.eaten_on or today(),
             meal_type=data.meal_type,
             quantity_g=data.quantity_g,
         )

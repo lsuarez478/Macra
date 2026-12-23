@@ -96,6 +96,12 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+### En un servidor
+
+El archivo `render.yaml` crea la API y la cache en Render. La base de datos está en Neon y su conexión se carga en la variable `DATABASE_URL` desde el panel de Render.
+
+Los servidores suelen usar la hora UTC, y con esa hora una comida cargada a la noche en Argentina quedaría en el día siguiente. Por eso "hoy" se calcula con la zona horaria definida en `TIMEZONE`.
+
 ### Tests
 
 ```bash

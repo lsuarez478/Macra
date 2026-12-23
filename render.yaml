@@ -1,0 +1,27 @@
+# Infraestructura en Render. La base de datos está en Neon.
+services:
+  - type: web
+    name: macra-api
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # se carga a mano en el panel, nunca en el repo
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: macra-cache
+          property: connectionString
+
+  - type: keyvalue
+    name: macra-cache
+    plan: free
+    region: virginia
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # solo se accede desde la red interna

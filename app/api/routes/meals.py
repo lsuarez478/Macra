@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, SessionDep
+from app.core.dates import today
 from app.schemas.meal import (
     DaySummary,
     MealEntryCreate,
@@ -27,7 +28,7 @@ async def day_summary(
     session: SessionDep,
     day: Annotated[date | None, Query(alias="date", description="Por defecto, hoy")] = None,
 ):
-    return await MealService(session).day_summary(user, day or date.today())
+    return await MealService(session).day_summary(user, day or today())
 
 
 @router.get("/week", response_model=WeekSummary)
@@ -43,7 +44,7 @@ async def week_summary(
         ),
     ] = None,
 ):
-    return await MealService(session).week_summary(user, day or date.today())
+    return await MealService(session).week_summary(user, day or today())
 
 
 @router.patch("/{entry_id}", response_model=MealEntryRead)

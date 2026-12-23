@@ -14,7 +14,8 @@ from app.core.config import get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# El % se duplica porque el .ini lo interpreta como un carácter especial.
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

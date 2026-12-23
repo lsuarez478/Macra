@@ -1,7 +1,8 @@
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 DEFAULT_SECRET = "solo-para-desarrollo-cambiar-en-produccion"
 
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Macra API"
     environment: str = "local"
+    timezone: str = "America/Argentina/Buenos_Aires"
 
     database_url: str = "postgresql+asyncpg://macra:macra@localhost:5432/macra"
 
@@ -32,6 +34,24 @@ class Settings(BaseSettings):
     off_base_url: str = "https://world.openfoodfacts.org"
     off_user_agent: str = "Macra/0.2 (https://github.com/lsuarez478/Macra)"
     off_timeout_seconds: float = 5.0
+
+    @field_validator("database_url")
+    @classmethod
+    def use_asyncpg(cls, value: str) -> str:
+        """Adapta las URLs que dan los proveedores (postgresql://...?sslmode=require).
+
+        La app usa asyncpg, que necesita otro prefijo y no entiende los
+        parámetros sslmode y channel_binding de libpq.
+        """
+        url = make_url(value)
+        if url.drivername not in ("postgres", "postgresql"):
+            return value
+        query = dict(url.query)
+        query.pop("channel_binding", None)
+        if sslmode := query.pop("sslmode", None):
+            query["ssl"] = sslmode
+        url = url.set(drivername="postgresql+asyncpg", query=query)
+        return url.render_as_string(hide_password=False)
 
     @model_validator(mode="after")
     def secret_is_safe_outside_local(self) -> "Settings":
