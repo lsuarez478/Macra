@@ -2,6 +2,10 @@
 
 ![CI](https://github.com/lsuarez478/Macra/actions/workflows/ci.yml/badge.svg)
 
+**Demo online:** https://macra-api.onrender.com/docs
+
+> Está en un servidor gratuito: si nadie la usó en los últimos 15 minutos, la primera carga puede tardar cerca de un minuto.
+
 Me interesa bastante el tema de la nutrición, así que para mi proyecto de backend armé una API para registrar lo que como y llevar la cuenta de calorías y macros (proteínas, carbohidratos y grasas) de cada día. La idea es parecida a la de apps como Fitia, pero enfocada en el backend.
 
 Está hecha con **Python, FastAPI, PostgreSQL, SQLAlchemy** (en modo async) y **Redis**. Los productos envasados salen de [Open Food Facts](https://world.openfoodfacts.org), una base de datos abierta de alimentos.
@@ -127,7 +131,7 @@ Localmente usan SQLite en memoria. En GitHub Actions corren contra PostgreSQL re
 - [x] Resúmenes semanales
 - [ ] **Planes de dieta semanales** según el cuerpo de cada persona y su objetivo (ganar masa muscular o perder grasa)
 - [ ] Cargar productos argentinos que no están en las bases internacionales
-- [ ] Subirlo a un servidor para que se pueda probar online
+- [x] Subirlo a un servidor para que se pueda probar online
 
 ---
 
