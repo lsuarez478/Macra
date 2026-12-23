@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,7 +6,15 @@ from app.core.exceptions import NotFoundError
 from app.models import Food, MealEntry, User
 from app.repositories.food import FoodRepository
 from app.repositories.meal import MealEntryRepository
-from app.schemas.meal import DaySummary, MealEntryCreate, MealEntryRead, MealEntryUpdate
+from app.schemas.meal import (
+    DaySummary,
+    DayTotals,
+    MealEntryCreate,
+    MealEntryRead,
+    MealEntryUpdate,
+    NutritionTotals,
+    WeekSummary,
+)
 
 
 def _scale(value_per_100g: float, quantity_g: float) -> float:
@@ -20,6 +28,26 @@ def _apply_nutrition(entry: MealEntry, food: Food) -> None:
     entry.protein_g = _scale(food.protein_per_100g, entry.quantity_g)
     entry.carbs_g = _scale(food.carbs_per_100g, entry.quantity_g)
     entry.fat_g = _scale(food.fat_per_100g, entry.quantity_g)
+
+
+def _sum_totals(items: list[NutritionTotals]) -> NutritionTotals:
+    return NutritionTotals(
+        calories=round(sum(t.calories for t in items), 1),
+        protein_g=round(sum(t.protein_g for t in items), 1),
+        carbs_g=round(sum(t.carbs_g for t in items), 1),
+        fat_g=round(sum(t.fat_g for t in items), 1),
+    )
+
+
+def _divide_totals(totals: NutritionTotals, days: int) -> NutritionTotals:
+    if days == 0:
+        return NutritionTotals()
+    return NutritionTotals(
+        calories=round(totals.calories / days, 1),
+        protein_g=round(totals.protein_g / days, 1),
+        carbs_g=round(totals.carbs_g / days, 1),
+        fat_g=round(totals.fat_g / days, 1),
+    )
 
 
 class MealService:
@@ -82,6 +110,26 @@ class MealService:
             remaining_calories=round(goal - totals.calories, 1) if goal else None,
             totals=totals,
             entries=[MealEntryRead.model_validate(e) for e in entries],
+        )
+
+    async def week_summary(self, user: User, day: date) -> WeekSummary:
+        """Resumen de la semana (lunes a domingo) que contiene a `day`."""
+        start = day - timedelta(days=day.weekday())
+        end = start + timedelta(days=6)
+        by_day = await self.entries.totals_by_day(user.id, start, end)
+        totals = _sum_totals(list(by_day.values()))
+
+        # La consulta no devuelve los días sin registros: los completamos con ceros.
+        week = [start + timedelta(days=i) for i in range(7)]
+        return WeekSummary(
+            week_start=start,
+            week_end=end,
+            calorie_goal=user.daily_calorie_goal,
+            days_logged=len(by_day),
+            totals=totals,
+            # Dividir siempre por 7 daría un promedio falso si hay días sin cargar.
+            daily_average=_divide_totals(totals, len(by_day)),
+            days=[DayTotals(date=d, totals=by_day.get(d, NutritionTotals())) for d in week],
         )
 
     async def _get(self, user: User, entry_id: int) -> MealEntry:

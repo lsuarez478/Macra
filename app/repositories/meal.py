@@ -43,6 +43,34 @@ class MealEntryRepository:
             fat_g=round(fat, 1),
         )
 
+    async def totals_by_day(
+        self, user_id: int, start: date, end: date
+    ) -> dict[date, NutritionTotals]:
+        """Totales de cada día entre start y end (inclusive).
+
+        Solo incluye los días que tienen registros.
+        """
+        result = await self.session.execute(
+            select(
+                MealEntry.eaten_on,
+                func.sum(MealEntry.calories),
+                func.sum(MealEntry.protein_g),
+                func.sum(MealEntry.carbs_g),
+                func.sum(MealEntry.fat_g),
+            )
+            .where(MealEntry.user_id == user_id, MealEntry.eaten_on.between(start, end))
+            .group_by(MealEntry.eaten_on)
+        )
+        return {
+            day: NutritionTotals(
+                calories=round(calories, 1),
+                protein_g=round(protein, 1),
+                carbs_g=round(carbs, 1),
+                fat_g=round(fat, 1),
+            )
+            for day, calories, protein, carbs, fat in result
+        }
+
     async def add(self, entry: MealEntry) -> MealEntry:
         self.session.add(entry)
         await self.session.flush()

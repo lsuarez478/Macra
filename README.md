@@ -13,6 +13,7 @@ Está hecha con **Python, FastAPI, PostgreSQL, SQLAlchemy** (en modo async) y **
 - Cargar tus propios alimentos con sus valores cada 100 g, y buscarlos por nombre
 - Registrar lo que comiste en el día (desayuno, almuerzo, merienda o cena) indicando los gramos
 - Ver un resumen del día con el total de calorías y macros y cuánto te queda para llegar al objetivo
+- Ver un resumen de la semana (de lunes a domingo) con el total de cada día y el promedio diario
 - Buscar productos envasados en Open Food Facts por nombre
 - Importar un producto por su código de barras y usarlo para registrar comidas
 
@@ -40,6 +41,7 @@ Los endpoints reciben el request y llaman a un service, el service aplica las re
 - **Cada comida registrada guarda una copia de los valores nutricionales.** Si después edito o borro un alimento, lo que ya registré en días anteriores no cambia. Si no lo hacía así, cambiar las calorías de la milanesa iba a modificar todo mi historial.
 - **Si pedís un alimento de otro usuario, la API responde 404 y no 403**, para no confirmar que ese alimento existe.
 - **Los totales del día se suman directamente en SQL** en lugar de traer todo y sumarlo en Python.
+- **El promedio semanal se calcula sobre los días con registros**, no siempre sobre 7. Si un día me olvido de cargar, dividir por 7 mostraría que comí menos de lo que comí.
 - **Agregué un índice sobre (usuario, fecha)** porque es la consulta que más se hace.
 - **Validaciones con sentido:** por ejemplo, las proteínas, carbohidratos y grasas no pueden sumar más de 100 g en 100 g de alimento.
 
@@ -116,7 +118,7 @@ Localmente usan SQLite en memoria. En GitHub Actions corren contra PostgreSQL re
 
 - [x] Buscar alimentos por nombre o código de barras usando Open Food Facts, con cache en Redis
 - [ ] Recetas armadas a partir de varios alimentos
-- [ ] Resúmenes semanales
+- [x] Resúmenes semanales
 - [ ] **Planes de dieta semanales** según el cuerpo de cada persona y su objetivo (ganar masa muscular o perder grasa)
 - [ ] Cargar productos argentinos que no están en las bases internacionales
 - [ ] Subirlo a un servidor para que se pueda probar online

@@ -45,3 +45,18 @@ class DaySummary(BaseModel):
     remaining_calories: float | None
     totals: NutritionTotals
     entries: list[MealEntryRead]
+
+
+class DayTotals(BaseModel):
+    date: date
+    totals: NutritionTotals
+
+
+class WeekSummary(BaseModel):
+    week_start: date
+    week_end: date
+    calorie_goal: int | None
+    days_logged: int = Field(description="Días de la semana con al menos una comida registrada")
+    totals: NutritionTotals
+    daily_average: NutritionTotals = Field(description="Promedio de los días con registros")
+    days: list[DayTotals]
